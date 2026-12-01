@@ -1,0 +1,66 @@
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+CREATE TYPE public.app_role AS ENUM ('admin','user');
+CREATE TABLE public.user_roles (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, role public.app_role NOT NULL, UNIQUE(user_id,role));
+GRANT SELECT ON public.user_roles TO authenticated; GRANT ALL ON public.user_roles TO service_role;
+ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
+CREATE FUNCTION public.has_role(_user_id uuid,_role public.app_role) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=_user_id AND role=_role) $$;
+CREATE POLICY role_read ON public.user_roles FOR SELECT TO authenticated USING(user_id=auth.uid());
+CREATE TABLE public.categories(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL CHECK(length(name) BETWEEN 1 AND 100), name_en text NOT NULL DEFAULT '', sort_order integer NOT NULL DEFAULT 0);
+GRANT SELECT ON public.categories TO anon; GRANT ALL ON public.categories TO authenticated,service_role;
+ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
+CREATE POLICY category_read ON public.categories FOR SELECT USING(true); CREATE POLICY category_admin ON public.categories FOR ALL TO authenticated USING(public.has_role(auth.uid(),'admin')) WITH CHECK(public.has_role(auth.uid(),'admin'));
+CREATE TABLE public.services(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), category_id uuid REFERENCES public.categories(id) ON DELETE SET NULL, name text NOT NULL CHECK(length(name) BETWEEN 1 AND 150), name_en text NOT NULL DEFAULT '', description text NOT NULL DEFAULT '', description_en text NOT NULL DEFAULT '', price integer CHECK(price>=0), duration integer CHECK(duration BETWEEN 5 AND 480), active boolean NOT NULL DEFAULT true, image_url text, created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.services TO anon; GRANT ALL ON public.services TO authenticated,service_role;
+ALTER TABLE public.services ENABLE ROW LEVEL SECURITY;
+CREATE POLICY services_read ON public.services FOR SELECT USING(active); CREATE POLICY services_admin ON public.services FOR ALL TO authenticated USING(public.has_role(auth.uid(),'admin')) WITH CHECK(public.has_role(auth.uid(),'admin'));
+CREATE TABLE public.employees(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL CHECK(length(name) BETWEEN 1 AND 100), active boolean NOT NULL DEFAULT false, service_ids uuid[] NOT NULL DEFAULT '{}');
+GRANT SELECT ON public.employees TO anon; GRANT ALL ON public.employees TO authenticated,service_role;
+ALTER TABLE public.employees ENABLE ROW LEVEL SECURITY;
+CREATE POLICY employee_read ON public.employees FOR SELECT USING(active); CREATE POLICY employee_admin ON public.employees FOR ALL TO authenticated USING(public.has_role(auth.uid(),'admin')) WITH CHECK(public.has_role(auth.uid(),'admin'));
+CREATE TABLE public.working_hours(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), employee_id uuid NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE, weekday integer NOT NULL CHECK(weekday BETWEEN 0 AND 6), start_time time NOT NULL, end_time time NOT NULL CHECK(end_time>start_time), UNIQUE(employee_id,weekday));
+GRANT SELECT ON public.working_hours TO anon; GRANT ALL ON public.working_hours TO authenticated,service_role;
+ALTER TABLE public.working_hours ENABLE ROW LEVEL SECURITY;
+CREATE POLICY hours_read ON public.working_hours FOR SELECT USING(true); CREATE POLICY hours_admin ON public.working_hours FOR ALL TO authenticated USING(public.has_role(auth.uid(),'admin')) WITH CHECK(public.has_role(auth.uid(),'admin'));
+CREATE TABLE public.time_off(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), employee_id uuid NOT NULL REFERENCES public.employees(id) ON DELETE CASCADE, starts_at timestamptz NOT NULL, ends_at timestamptz NOT NULL CHECK(ends_at>starts_at));
+GRANT ALL ON public.time_off TO authenticated,service_role;
+ALTER TABLE public.time_off ENABLE ROW LEVEL SECURITY;
+CREATE POLICY off_admin ON public.time_off FOR ALL TO authenticated USING(public.has_role(auth.uid(),'admin')) WITH CHECK(public.has_role(auth.uid(),'admin'));
+CREATE TABLE public.appointments(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), reference text NOT NULL UNIQUE DEFAULT upper(substr(replace(gen_random_uuid()::text,'-',''),1,10)), service_id uuid REFERENCES public.services(id) ON DELETE SET NULL, service_name text NOT NULL, price integer NOT NULL, duration integer NOT NULL, employee_id uuid NOT NULL REFERENCES public.employees(id), starts_at timestamptz NOT NULL, ends_at timestamptz NOT NULL CHECK(ends_at>starts_at), status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','confirmed','cancelled','completed')), customer_name text NOT NULL CHECK(length(customer_name) BETWEEN 1 AND 100), email text NOT NULL CHECK(length(email)<=255), phone text NOT NULL CHECK(length(phone) BETWEEN 6 AND 30), notes text NOT NULL DEFAULT '' CHECK(length(notes)<=1000), user_id uuid, created_at timestamptz NOT NULL DEFAULT now(), EXCLUDE USING gist(employee_id WITH =,tstzrange(starts_at,ends_at,'[)') WITH &&) WHERE(status IN ('pending','confirmed')));
+GRANT SELECT,UPDATE ON public.appointments TO authenticated; GRANT ALL ON public.appointments TO service_role;
+ALTER TABLE public.appointments ENABLE ROW LEVEL SECURITY;
+CREATE POLICY appointments_own ON public.appointments FOR SELECT TO authenticated USING(user_id=auth.uid()); CREATE POLICY appointments_admin ON public.appointments FOR ALL TO authenticated USING(public.has_role(auth.uid(),'admin')) WITH CHECK(public.has_role(auth.uid(),'admin'));
+CREATE TABLE public.gallery(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), title text NOT NULL DEFAULT '', title_en text NOT NULL DEFAULT '', category text NOT NULL DEFAULT 'manicure', url text, storage_path text, before_url text, published boolean NOT NULL DEFAULT true, created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.gallery TO anon; GRANT ALL ON public.gallery TO authenticated,service_role;
+ALTER TABLE public.gallery ENABLE ROW LEVEL SECURITY;
+CREATE POLICY gallery_read ON public.gallery FOR SELECT USING(published); CREATE POLICY gallery_admin ON public.gallery FOR ALL TO authenticated USING(public.has_role(auth.uid(),'admin')) WITH CHECK(public.has_role(auth.uid(),'admin'));
+CREATE TABLE public.offers(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), title text NOT NULL CHECK(length(title) BETWEEN 1 AND 150), title_en text NOT NULL DEFAULT '', description text NOT NULL DEFAULT '', description_en text NOT NULL DEFAULT '', active boolean NOT NULL DEFAULT true);
+GRANT SELECT ON public.offers TO anon; GRANT ALL ON public.offers TO authenticated,service_role;
+ALTER TABLE public.offers ENABLE ROW LEVEL SECURITY;
+CREATE POLICY offers_read ON public.offers FOR SELECT USING(active); CREATE POLICY offers_admin ON public.offers FOR ALL TO authenticated USING(public.has_role(auth.uid(),'admin')) WITH CHECK(public.has_role(auth.uid(),'admin'));
+CREATE TABLE public.salon_settings(id integer PRIMARY KEY DEFAULT 1 CHECK(id=1), brand_name text NOT NULL DEFAULT 'Soft Beauty Salon', about text NOT NULL DEFAULT 'Убавината е во деталите. Посветени на негата на вашите раце и стапала.', about_en text NOT NULL DEFAULT 'Beauty is in the details. Dedicated to caring for your hands and feet.', address text NOT NULL DEFAULT '', phone text NOT NULL DEFAULT '', opening_hours text NOT NULL DEFAULT '', opening_hours_en text NOT NULL DEFAULT '', instagram text NOT NULL DEFAULT 'https://www.instagram.com/softbeautysalon.mk/', facebook text NOT NULL DEFAULT '', viber text NOT NULL DEFAULT '', hero_url text NOT NULL DEFAULT '', logo_url text NOT NULL DEFAULT '');
+GRANT SELECT ON public.salon_settings TO anon; GRANT ALL ON public.salon_settings TO authenticated,service_role;
+ALTER TABLE public.salon_settings ENABLE ROW LEVEL SECURITY;
+CREATE POLICY settings_read ON public.salon_settings FOR SELECT USING(true); CREATE POLICY settings_admin ON public.salon_settings FOR ALL TO authenticated USING(public.has_role(auth.uid(),'admin')) WITH CHECK(public.has_role(auth.uid(),'admin'));
+INSERT INTO public.salon_settings(id) VALUES(1);
+INSERT INTO public.categories(id,name,name_en,sort_order) VALUES('10000000-0000-0000-0000-000000000001','Маникир','Manicure',1),('10000000-0000-0000-0000-000000000002','Педикир','Pedicure',2),('10000000-0000-0000-0000-000000000003','Дизајн на нокти','Nail art',3);
+INSERT INTO public.services(category_id,name,name_en,description,description_en,price) VALUES('10000000-0000-0000-0000-000000000001','Гел лак','Gel polish','Боја, сјај и уреден финиш.','Color, shine, and a polished finish.',800),('10000000-0000-0000-0000-000000000001','Класичен маникир','Classic manicure','Нега и обликување на природните нокти.','Care and shaping for your natural nails.',400),('10000000-0000-0000-0000-000000000001','Рабер база','Rubber base','Зајакнување на природните нокти. Цена од 900 ден.','Natural nail reinforcement. From 900 MKD.',900),('10000000-0000-0000-0000-000000000003','Френч / Омбре / Пигменти','French / Ombré / Pigments','Додаток кон маникир: +100 ден.','Manicure add-on: +100 MKD.',100);
+CREATE FUNCTION public.validate_appointment() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE local_start timestamp; local_end timestamp; d integer;
+BEGIN
+ IF NEW.status IN ('pending','confirmed') THEN
+ local_start:=NEW.starts_at AT TIME ZONE 'Europe/Skopje'; local_end:=NEW.ends_at AT TIME ZONE 'Europe/Skopje'; d:=extract(dow from local_start);
+ IF NEW.starts_at <= now() THEN RAISE EXCEPTION 'Choose a future appointment'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM employees e WHERE e.id=NEW.employee_id AND e.active AND NEW.service_id=ANY(e.service_ids)) THEN RAISE EXCEPTION 'Employee is not available for this service'; END IF;
+ IF local_start::date<>local_end::date OR NOT EXISTS(SELECT 1 FROM working_hours h WHERE h.employee_id=NEW.employee_id AND h.weekday=d AND local_start::time>=h.start_time AND local_end::time<=h.end_time) THEN RAISE EXCEPTION 'Outside working hours'; END IF;
+ IF EXISTS(SELECT 1 FROM time_off t WHERE t.employee_id=NEW.employee_id AND tstzrange(t.starts_at,t.ends_at,'[)') && tstzrange(NEW.starts_at,NEW.ends_at,'[)')) THEN RAISE EXCEPTION 'Employee is on a break or time off'; END IF;
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER appointment_validate BEFORE INSERT OR UPDATE OF starts_at,ends_at,employee_id,status ON public.appointments FOR EACH ROW EXECUTE FUNCTION public.validate_appointment();
+CREATE FUNCTION public.available_slots(_service uuid,_date date,_employee uuid DEFAULT NULL) RETURNS TABLE(employee_id uuid,starts_at timestamptz,ends_at timestamptz) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+ SELECT e.id, slot, slot + make_interval(mins=>s.duration) FROM services s JOIN employees e ON e.active AND s.id=ANY(e.service_ids) JOIN working_hours h ON h.employee_id=e.id AND h.weekday=extract(dow from _date) CROSS JOIN LATERAL generate_series((_date+h.start_time) AT TIME ZONE 'Europe/Skopje',((_date+h.end_time) AT TIME ZONE 'Europe/Skopje')-make_interval(mins=>s.duration),interval '15 minutes') slot WHERE s.id=_service AND s.active AND s.duration IS NOT NULL AND s.price IS NOT NULL AND (_employee IS NULL OR e.id=_employee) AND slot>now() AND NOT EXISTS(SELECT 1 FROM appointments a WHERE a.employee_id=e.id AND a.status IN ('pending','confirmed') AND tstzrange(a.starts_at,a.ends_at,'[)') && tstzrange(slot,slot+make_interval(mins=>s.duration),'[)')) AND NOT EXISTS(SELECT 1 FROM time_off t WHERE t.employee_id=e.id AND tstzrange(t.starts_at,t.ends_at,'[)') && tstzrange(slot,slot+make_interval(mins=>s.duration),'[)')) ORDER BY slot,e.id
+$$;
+GRANT EXECUTE ON FUNCTION public.available_slots(uuid,date,uuid) TO anon,authenticated;
+CREATE POLICY gallery_storage_read ON storage.objects FOR SELECT USING(bucket_id='salon-gallery' AND (public.has_role(auth.uid(),'admin') OR EXISTS(SELECT 1 FROM public.gallery g WHERE g.published AND g.storage_path=name)));
+CREATE POLICY gallery_storage_admin ON storage.objects FOR ALL TO authenticated USING(bucket_id='salon-gallery' AND public.has_role(auth.uid(),'admin')) WITH CHECK(bucket_id='salon-gallery' AND public.has_role(auth.uid(),'admin'));
+CREATE INDEX appointments_user_idx ON public.appointments(user_id); CREATE INDEX appointments_employee_idx ON public.appointments(employee_id); CREATE INDEX timeoff_employee_idx ON public.time_off(employee_id);
