@@ -8,6 +8,13 @@
       "when": 1796124143713,
       "tag": "0000_salon_booking_and_content",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796199632962,
+      "tag": "0001_booking_rate_limit",
+      "breakpoints": true
     }
   ]
 }

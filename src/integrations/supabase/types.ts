@@ -87,6 +87,25 @@ export type Database = {
           },
         ]
       }
+      booking_rate_limits: {
+        Row: {
+          attempts: number
+          key: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          key: string
+          window_start?: string
+        }
+        Update: {
+          attempts?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           id: string
@@ -391,6 +410,7 @@ export type Database = {
           starts_at: string
         }[]
       }
+      check_booking_rate: { Args: { _key: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

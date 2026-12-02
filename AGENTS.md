@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,4 +28,13 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
+
+## Salon architecture
+
+- Keep public salon content in the shared salon query and bilingual context, with separate content routes; this makes admin updates consistent across pages.
+- Booking availability and conflict protection live in PostgreSQL with Europe/Skopje scheduling; the database must reject overlapping reservations even under simultaneous requests.
+- Use validated server functions for booking and admin changes, with server-verified separate roles; public signup must never assign administrator access.
+- Gallery uploads remain private, with published-row storage policies and short-lived signed display URLs; workspace privacy restrictions must not be bypassed.
+- Customer contact details belong to appointments, and guest history is claimed only after email ownership is verified; public reads must never expose booking details.
