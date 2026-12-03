@@ -43,6 +43,7 @@ export const adminQuery = queryOptions({
 type Row = Record<string, unknown>;
 type Tab = Entity | "overview" | "appointments";
 const icons = {
+  locations:Folder,
   overview: LayoutDashboard,
   appointments: CalendarDays,
   services: Scissors,
@@ -200,6 +201,7 @@ export function AdminPage() {
               "offers",
               "gallery",
               "salon_settings",
+              "locations",
             ] as Tab[]
           ).map((v) => {
             const Icon = icons[v];
@@ -248,7 +250,8 @@ export function AdminPage() {
             </Link>
           </Button>
         </div>
-        {error && (
+        {tab==="salon_settings"&&<div className="setup-links"><Button variant="outline" onClick={()=>setTab("locations")}>{t("Локации и контакти","Locations & contacts")}</Button><Button variant="outline" onClick={()=>setTab("employees")}>{t("Постави тим","Set up team")}</Button><Button variant="outline" onClick={()=>setTab("services")}>{t("Цени и времетраење","Prices & durations")}</Button><Button variant="outline" onClick={()=>setTab("working_hours")}>{t("Постави распоред","Set up schedule")}</Button></div>}
+{error && (
           <p className="error-note" role="alert">
             {error}
           </p>
@@ -713,7 +716,7 @@ function AdminEditor({
                           value={value}
                           onChange={(e) => set(e.target.value)}
                         />
-                      ) : ["category", "employee", "weekday"].includes(f.type) ? (
+                      ) : ["category", "employee", "weekday", "location"].includes(f.type) ? (
                         <select
                           className="form-input"
                           value={value}
@@ -745,7 +748,7 @@ function AdminEditor({
                                   )}
                                 </option>
                               ))
-                            : (f.type === "category" ? data.categories : data.employees).map(
+                            : (f.type === "category" ? data.categories : f.type==="location"?data.locations:data.employees).map(
                                 (c) => (
                                   <option value={c.id} key={c.id}>
                                     {c.name}

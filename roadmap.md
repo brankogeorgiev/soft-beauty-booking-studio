@@ -7,3 +7,4 @@
 - [ ] Tests and browser verification
 - [ ] First admin assignment — needs owner account identity
 - [ ] Notification emails — needs verified domain and owner address
+- [ ] Multi-location admin setup, contact pages, and location-scoped booking

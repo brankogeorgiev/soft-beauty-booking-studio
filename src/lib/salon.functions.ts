@@ -12,13 +12,14 @@ import {
 export const getSalon = createServerFn({ method: "GET" }).handler(async () => {
   const { publicClient } = await import("./salon.server");
   const db = publicClient();
-  const [settings, services, categories, employees, gallery, offers] = await Promise.all([
+  const [settings, services, categories, employees, gallery, offers,locations,hours] = await Promise.all([
     db.from("salon_settings").select("*").single(),
     db.from("services").select("*").order("created_at"),
     db.from("categories").select("*").order("sort_order"),
     db.from("employees").select("*"),
     db.from("gallery").select("*").order("created_at", { ascending: false }),
     db.from("offers").select("*"),
+    db.from("locations").select("*"),db.from("working_hours").select("*"),
   ]);
   if (settings.error) throw new Error("Salon information could not load");
   const photos = await Promise.all(
@@ -35,13 +36,15 @@ export const getSalon = createServerFn({ method: "GET" }).handler(async () => {
     employees: employees.data ?? [],
     gallery: photos,
     offers: offers.data ?? [],
+    locations:locations.data??[],hours:hours.data??[],
   };
 });
 export const getSlots = createServerFn({ method: "POST" })
   .inputValidator(slotSchema)
   .handler(async ({ data }) => {
     const { publicClient } = await import("./salon.server");
-    const result = await publicClient().rpc("available_slots", {
+    const result = await publicClient().rpc("location_slots", {
+      _location:data.location,
       _service: data.service,
       _date: data.date,
       ...(data.employee ? { _employee: data.employee } : {}),
@@ -156,7 +159,7 @@ export const getAdminData = createServerFn({ method: "POST" })
       offers,
       gallery,
       salon_settings,
-      appointments,
+      appointments,locations,
     ] = await Promise.all([
       db.from("services").select("*"),
       db.from("categories").select("*"),
@@ -167,6 +170,7 @@ export const getAdminData = createServerFn({ method: "POST" })
       db.from("gallery").select("*"),
       db.from("salon_settings").select("*"),
       db.from("appointments").select("*").order("starts_at", { ascending: false }).limit(500),
+      db.from("locations").select("*"),
     ]);
     return {
       services: services.data ?? [],
@@ -178,6 +182,7 @@ export const getAdminData = createServerFn({ method: "POST" })
       gallery: gallery.data ?? [],
       salon_settings: salon_settings.data ?? [],
       appointments: appointments.data ?? [],
+      locations:locations.data??[],
     };
   });
 export const saveAdminItem = createServerFn({ method: "POST" })
@@ -192,6 +197,7 @@ export const saveAdminItem = createServerFn({ method: "POST" })
     const db = context.supabase;
     let result;
     switch (data.entity) {
+      case "locations":result=await db.from("locations").upsert({...entitySchemas.locations.parse(data.payload),...(data.id?{id:data.id}:{})});break;
       case "services":
         result = await db
           .from("services")

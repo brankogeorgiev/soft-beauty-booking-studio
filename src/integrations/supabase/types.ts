@@ -23,6 +23,7 @@ export type Database = {
           employee_id: string
           ends_at: string
           id: string
+          location_id: string | null
           notes: string
           phone: string
           price: number
@@ -42,6 +43,7 @@ export type Database = {
           employee_id: string
           ends_at: string
           id?: string
+          location_id?: string | null
           notes?: string
           phone: string
           price: number
@@ -60,6 +62,7 @@ export type Database = {
           employee_id?: string
           ends_at?: string
           id?: string
+          location_id?: string | null
           notes?: string
           phone?: string
           price?: number
@@ -76,6 +79,13 @@ export type Database = {
             columns: ["employee_id"]
             isOneToOne: false
             referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointments_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
             referencedColumns: ["id"]
           },
           {
@@ -184,6 +194,49 @@ export type Database = {
           title?: string
           title_en?: string
           url?: string | null
+        }
+        Relationships: []
+      }
+      locations: {
+        Row: {
+          active: boolean
+          address: string
+          facebook: string
+          id: string
+          instagram: string
+          name: string
+          name_en: string
+          opening_hours: string
+          opening_hours_en: string
+          phone: string
+          viber: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          address?: string
+          facebook?: string
+          id?: string
+          instagram?: string
+          name: string
+          name_en?: string
+          opening_hours?: string
+          opening_hours_en?: string
+          phone?: string
+          viber?: string
+        }
+        Update: {
+          active?: boolean
+          address?: string
+          facebook?: string
+          id?: string
+          instagram?: string
+          name?: string
+          name_en?: string
+          opening_hours?: string
+          opening_hours_en?: string
+          phone?: string
+          viber?: string
         }
         Relationships: []
       }
@@ -369,6 +422,7 @@ export type Database = {
           employee_id: string
           end_time: string
           id: string
+          location_id: string | null
           start_time: string
           weekday: number
         }
@@ -377,6 +431,7 @@ export type Database = {
           employee_id: string
           end_time: string
           id?: string
+          location_id?: string | null
           start_time: string
           weekday: number
         }
@@ -384,6 +439,7 @@ export type Database = {
           employee_id?: string
           end_time?: string
           id?: string
+          location_id?: string | null
           start_time?: string
           weekday?: number
         }
@@ -393,6 +449,13 @@ export type Database = {
             columns: ["employee_id"]
             isOneToOne: false
             referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "working_hours_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
             referencedColumns: ["id"]
           },
         ]
@@ -417,6 +480,19 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      location_slots: {
+        Args: {
+          _date: string
+          _employee?: string
+          _location: string
+          _service: string
+        }
+        Returns: {
+          employee_id: string
+          ends_at: string
+          starts_at: string
+        }[]
       }
     }
     Enums: {

@@ -9,6 +9,7 @@ export type Field = {
     | "textarea"
     | "number"
     | "checkbox"
+    | "location"
     | "category"
     | "employee"
     | "services"
@@ -25,16 +26,19 @@ const f = (
   nullable = false,
 ): Field => ({ key, mk, en, type, nullable });
 export const entityLabels: Record<Entity, [string, string]> = {
+  locations:["Локации","Locations"],
   services: ["Услуги", "Services"],
   categories: ["Категории", "Categories"],
   employees: ["Тим", "Team"],
-  working_hours: ["Работно време", "Working hours"],
+  working_hours: [
+    f("location_id","Локација","Location","location"),"Работно време", "Working hours"],
   time_off: ["Паузи и отсуства", "Breaks & time off"],
   offers: ["Понуди", "Offers"],
   gallery: ["Галерија", "Gallery"],
   salon_settings: ["Поставки", "Settings"],
 };
 export const fields: Record<Entity, Field[]> = {
+  locations:[f("name","Име","Name"),f("name_en","Име (EN)","Name (EN)"),f("address","Адреса","Address"),f("phone","Телефон","Phone"),f("opening_hours","Работно време","Opening hours","textarea"),f("opening_hours_en","Работно време (EN)","Opening hours (EN)","textarea"),f("instagram","Instagram (https)","Instagram (https)"),f("facebook","Facebook (https)","Facebook (https)"),f("viber","Viber","Viber"),f("active","Објавена","Published","checkbox")],
   services: [
     f("name", "Име", "Name"),
     f("name_en", "Име (EN)", "Name (EN)"),
@@ -57,6 +61,7 @@ export const fields: Record<Entity, Field[]> = {
     f("service_ids", "Услуги", "Services", "services"),
   ],
   working_hours: [
+    f("location_id","Локација","Location","location"),
     f("employee_id", "Вработен", "Employee", "employee"),
     f("weekday", "Ден", "Day", "weekday"),
     f("start_time", "Од", "From", "time"),
