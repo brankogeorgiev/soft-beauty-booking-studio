@@ -12,15 +12,17 @@ import {
 export const getSalon = createServerFn({ method: "GET" }).handler(async () => {
   const { publicClient } = await import("./salon.server");
   const db = publicClient();
-  const [settings, services, categories, employees, gallery, offers,locations,hours] = await Promise.all([
-    db.from("salon_settings").select("*").single(),
-    db.from("services").select("*").order("created_at"),
-    db.from("categories").select("*").order("sort_order"),
-    db.from("employees").select("*"),
-    db.from("gallery").select("*").order("created_at", { ascending: false }),
-    db.from("offers").select("*"),
-    db.from("locations").select("*"),db.from("working_hours").select("*"),
-  ]);
+  const [settings, services, categories, employees, gallery, offers, locations, hours] =
+    await Promise.all([
+      db.from("salon_settings").select("*").single(),
+      db.from("services").select("*").order("created_at"),
+      db.from("categories").select("*").order("sort_order"),
+      db.from("employees").select("*"),
+      db.from("gallery").select("*").order("created_at", { ascending: false }),
+      db.from("offers").select("*"),
+      db.from("locations").select("*"),
+      db.from("working_hours").select("*"),
+    ]);
   if (settings.error) throw new Error("Salon information could not load");
   const photos = await Promise.all(
     (gallery.data ?? []).map(async (g) => {
@@ -36,7 +38,8 @@ export const getSalon = createServerFn({ method: "GET" }).handler(async () => {
     employees: employees.data ?? [],
     gallery: photos,
     offers: offers.data ?? [],
-    locations:locations.data??[],hours:hours.data??[],
+    locations: locations.data ?? [],
+    hours: hours.data ?? [],
   };
 });
 export const getSlots = createServerFn({ method: "POST" })
@@ -44,7 +47,7 @@ export const getSlots = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { publicClient } = await import("./salon.server");
     const result = await publicClient().rpc("location_slots", {
-      _location:data.location,
+      _location: data.location,
       _service: data.service,
       _date: data.date,
       ...(data.employee ? { _employee: data.employee } : {}),
@@ -159,7 +162,8 @@ export const getAdminData = createServerFn({ method: "POST" })
       offers,
       gallery,
       salon_settings,
-      appointments,locations,
+      appointments,
+      locations,
     ] = await Promise.all([
       db.from("services").select("*"),
       db.from("categories").select("*"),
@@ -182,7 +186,7 @@ export const getAdminData = createServerFn({ method: "POST" })
       gallery: gallery.data ?? [],
       salon_settings: salon_settings.data ?? [],
       appointments: appointments.data ?? [],
-      locations:locations.data??[],
+      locations: locations.data ?? [],
     };
   });
 export const saveAdminItem = createServerFn({ method: "POST" })
@@ -197,62 +201,55 @@ export const saveAdminItem = createServerFn({ method: "POST" })
     const db = context.supabase;
     let result;
     switch (data.entity) {
-      case "locations":result=await db.from("locations").upsert({...entitySchemas.locations.parse(data.payload),...(data.id?{id:data.id}:{})});break;
-      case "services":
+      case "locations":
         result = await db
-          .from("services")
+          .from("locations")
           .upsert({
-            ...entitySchemas.services.parse(data.payload),
+            ...entitySchemas.locations.parse(data.payload),
             ...(data.id ? { id: data.id } : {}),
           });
+        break;
+      case "services":
+        result = await db.from("services").upsert({
+          ...entitySchemas.services.parse(data.payload),
+          ...(data.id ? { id: data.id } : {}),
+        });
         break;
       case "categories":
-        result = await db
-          .from("categories")
-          .upsert({
-            ...entitySchemas.categories.parse(data.payload),
-            ...(data.id ? { id: data.id } : {}),
-          });
+        result = await db.from("categories").upsert({
+          ...entitySchemas.categories.parse(data.payload),
+          ...(data.id ? { id: data.id } : {}),
+        });
         break;
       case "employees":
-        result = await db
-          .from("employees")
-          .upsert({
-            ...entitySchemas.employees.parse(data.payload),
-            ...(data.id ? { id: data.id } : {}),
-          });
+        result = await db.from("employees").upsert({
+          ...entitySchemas.employees.parse(data.payload),
+          ...(data.id ? { id: data.id } : {}),
+        });
         break;
       case "working_hours":
-        result = await db
-          .from("working_hours")
-          .upsert({
-            ...entitySchemas.working_hours.parse(data.payload),
-            ...(data.id ? { id: data.id } : {}),
-          });
+        result = await db.from("working_hours").upsert({
+          ...entitySchemas.working_hours.parse(data.payload),
+          ...(data.id ? { id: data.id } : {}),
+        });
         break;
       case "time_off":
-        result = await db
-          .from("time_off")
-          .upsert({
-            ...entitySchemas.time_off.parse(data.payload),
-            ...(data.id ? { id: data.id } : {}),
-          });
+        result = await db.from("time_off").upsert({
+          ...entitySchemas.time_off.parse(data.payload),
+          ...(data.id ? { id: data.id } : {}),
+        });
         break;
       case "offers":
-        result = await db
-          .from("offers")
-          .upsert({
-            ...entitySchemas.offers.parse(data.payload),
-            ...(data.id ? { id: data.id } : {}),
-          });
+        result = await db.from("offers").upsert({
+          ...entitySchemas.offers.parse(data.payload),
+          ...(data.id ? { id: data.id } : {}),
+        });
         break;
       case "gallery":
-        result = await db
-          .from("gallery")
-          .upsert({
-            ...entitySchemas.gallery.parse(data.payload),
-            ...(data.id ? { id: data.id } : {}),
-          });
+        result = await db.from("gallery").upsert({
+          ...entitySchemas.gallery.parse(data.payload),
+          ...(data.id ? { id: data.id } : {}),
+        });
         break;
       case "salon_settings":
         result = await db

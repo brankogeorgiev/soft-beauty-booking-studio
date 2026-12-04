@@ -38,3 +38,4 @@ use the editor.
 - Use validated server functions for booking and admin changes, with server-verified separate roles; public signup must never assign administrator access.
 - Gallery uploads remain private, with published-row storage policies and short-lived signed display URLs; workspace privacy restrictions must not be bypassed.
 - Customer contact details belong to appointments, and guest history is claimed only after email ownership is verified; public reads must never expose booking details.
+- Locations own contact information and employee-day working-hour assignments; appointments are location-scoped while employee overlap protection remains global across branches.

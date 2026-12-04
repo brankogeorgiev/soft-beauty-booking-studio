@@ -14,7 +14,7 @@ export function BookingPage() {
   const { data } = useSuspenseQuery(salonQuery);
   const { t, lang } = useSalonLanguage();
   const [step, setStep] = useState(1);
-  const [location,setLocation]=useState("");
+  const [location, setLocation] = useState("");
   const [service, setService] = useState("");
   const [employee, setEmployee] = useState("");
   const [date, setDate] = useState("");
@@ -52,7 +52,9 @@ export function BookingPage() {
     if (!d || !service || !location) return;
     setBusy(true);
     try {
-      setSlots(await getAvailability({ data: { location,service, date: d, employee: e || null } }));
+      setSlots(
+        await getAvailability({ data: { location, service, date: d, employee: e || null } }),
+      );
     } catch {
       setError(
         t(
@@ -83,7 +85,7 @@ export function BookingPage() {
         await book({
           data: {
             ...valid.data,
-            location_id:location,
+            location_id: location,
             service_id: service,
             employee_id: slot.employee_id,
             starts_at: slot.starts_at,
@@ -150,7 +152,7 @@ export function BookingPage() {
           "Choose your care, choose your time. Leave the rest to us.",
         )}
       />
-      {services.length === 0 || data.locations.length===0 ? (
+      {services.length === 0 || data.locations.length === 0 ? (
         <div className="empty-state">
           <CalendarDays />
           <h3>{t("Закажи директно со нас", "Book directly with us")}</h3>
@@ -186,7 +188,27 @@ export function BookingPage() {
               {step === 1 && (
                 <>
                   <h3>{t("Што избираш денес?", "What will it be today?")}</h3>
-<label className="field-label">{t("Локација","Location")}<select className="form-input" value={location} onChange={e=>{setLocation(e.target.value);setEmployee("");setDate("");setSlot(null);setSlots([])}}><option value="">{t("Избери локација","Choose a location")}</option>{data.locations.map(l=><option value={l.id} key={l.id}>{lang==="mk"?l.name:l.name_en||l.name}</option>)}</select></label>
+                  <label className="field-label">
+                    {t("Локација", "Location")}
+                    <select
+                      className="form-input"
+                      value={location}
+                      onChange={(e) => {
+                        setLocation(e.target.value);
+                        setEmployee("");
+                        setDate("");
+                        setSlot(null);
+                        setSlots([]);
+                      }}
+                    >
+                      <option value="">{t("Избери локација", "Choose a location")}</option>
+                      {data.locations.map((l) => (
+                        <option value={l.id} key={l.id}>
+                          {lang === "mk" ? l.name : l.name_en || l.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <label className="field-label">
                     {t("Услуга", "Service")}
                     <select
@@ -223,7 +245,13 @@ export function BookingPage() {
                       >
                         <option value="">{t("Кој било достапен", "Any available")}</option>
                         {data.employees
-                          .filter((e) => e.service_ids.includes(service)&&data.hours.some(h=>h.employee_id===e.id&&h.location_id===location))
+                          .filter(
+                            (e) =>
+                              e.service_ids.includes(service) &&
+                              data.hours.some(
+                                (h) => h.employee_id === e.id && h.location_id === location,
+                              ),
+                          )
                           .map((e) => (
                             <option key={e.id} value={e.id}>
                               {e.name}
@@ -349,7 +377,7 @@ export function BookingPage() {
                 </Button>
                 {step < 3 ? (
                   <Button
-                    disabled={step === 1 ? !service||!location : !slot || busy}
+                    disabled={step === 1 ? !service || !location : !slot || busy}
                     onClick={() => setStep(step + 1)}
                   >
                     {t("Продолжи", "Continue")}
@@ -368,7 +396,10 @@ export function BookingPage() {
             <aside className="booking-summary">
               <span className="eyebrow">{t("ТВОЈОТ ИЗБОР", "YOUR SELECTION")}</span>
               <h3>{t("Мал момент за тебе.", "A little moment for you.")}</h3>
-<div className="summary-line"><span>{t("Локација","Location")}</span><strong>{data.locations.find(l=>l.id===location)?.name||"—"}</strong></div>
+              <div className="summary-line">
+                <span>{t("Локација", "Location")}</span>
+                <strong>{data.locations.find((l) => l.id === location)?.name || "—"}</strong>
+              </div>
               <div className="summary-line">
                 <span>{t("Услуга", "Service")}</span>
                 <strong>

@@ -509,6 +509,46 @@ export function ContactPage() {
           "We’re here for your next beauty moment.",
         )}
       />
+      {data.locations.length > 0 && (
+        <div className="locations-contact">
+          {data.locations.map((l) => (
+            <article className="location-contact" key={l.id}>
+              <span className="eyebrow">{t("НАША ЛОКАЦИЈА", "OUR LOCATION")}</span>
+              <h3>{lang === "mk" ? l.name : l.name_en || l.name}</h3>
+              {l.address && (
+                <p>
+                  <MapPin size={14} />
+                  {l.address}
+                </p>
+              )}
+              {l.phone && <a href={`tel:${l.phone}`}>{l.phone}</a>}
+              {l.opening_hours && (
+                <p>{lang === "mk" ? l.opening_hours : l.opening_hours_en || l.opening_hours}</p>
+              )}
+              <div className="location-social">
+                {l.instagram && (
+                  <a href={l.instagram} target="_blank" rel="noreferrer">
+                    Instagram
+                  </a>
+                )}
+                {l.facebook && (
+                  <a href={l.facebook} target="_blank" rel="noreferrer">
+                    Facebook
+                  </a>
+                )}
+                {l.viber && <a href={l.viber}>Viber</a>}
+              </div>
+              {l.address && (
+                <iframe
+                  title={l.name}
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(l.address)}&output=embed`}
+                  loading="lazy"
+                />
+              )}
+            </article>
+          ))}
+        </div>
+      )}
       <div className="contact-layout">
         <div className="contact-details">
           <div>
