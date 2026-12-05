@@ -10,9 +10,10 @@ import { appointmentTime } from "@/lib/salon";
 import { useSalonLanguage } from "./context";
 import { PageHeading } from "./public-pages";
 import type { Database } from "@/integrations/supabase/types";
+import { passwordSchema } from "@/lib/salon-schema";
 const credential = z.object({
   email: z.string().trim().email().max(255),
-  password: z.string().min(8).max(128),
+  password: passwordSchema,
 });
 export function AuthForm() {
   const { t } = useSalonLanguage();
@@ -34,8 +35,8 @@ export function AuthForm() {
     } else if (!credential.safeParse({ email, password }).success) {
       setError(
         t(
-          "Внеси валидна е-пошта и лозинка со најмалку 8 знаци.",
-          "Enter a valid email and a password of at least 8 characters.",
+          "Внеси валидна е-пошта и лозинка со најмалку 6 знаци.",
+          "Enter a valid email and a password of at least 6 characters.",
         ),
       );
       return;
@@ -127,8 +128,7 @@ export function AuthForm() {
               className="form-input"
               type="password"
               autoComplete={mode === "signin" ? "current-password" : "new-password"}
-              minLength={8}
-              maxLength={128}
+              minLength={6}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -303,7 +303,7 @@ export function ResetPasswordPage() {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (password.length < 8) return;
+              if (!passwordSchema.safeParse(password).success) return;
               setBusy(true);
               const r = await supabase.auth.updateUser({ password });
               setMessage(
@@ -317,8 +317,7 @@ export function ResetPasswordPage() {
               <input
                 className="form-input"
                 type="password"
-                minLength={8}
-                maxLength={128}
+                minLength={6}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

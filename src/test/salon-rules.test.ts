@@ -1,8 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { bookingSchema, entitySchemas, intervalsOverlap, canManageSalon } from "@/lib/salon-schema";
+import { bookingSchema, entitySchemas, intervalsOverlap, canManageSalon, passwordSchema } from "@/lib/salon-schema";
 const first = "10000000-0000-0000-0000-000000000001";
 const second = "10000000-0000-0000-0000-000000000002";
 describe("salon rules", () => {
+  it("accepts any password with six or more characters", () => {
+    for (const password of ["123456", "aaaaaa", "      ", "abcdef", "a".repeat(129)]) {
+      expect(passwordSchema.safeParse(password).success).toBe(true);
+    }
+    expect(passwordSchema.safeParse("12345").success).toBe(false);
+  });
   it("supports multiple separately editable locations", () => {
     const a = entitySchemas.locations.parse({
       name: "Centar",

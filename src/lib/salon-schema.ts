@@ -1,4 +1,5 @@
 import { z } from "zod";
+export const passwordSchema = z.string().min(6);
 export const contactSchema = z.object({
   customer_name: z.string().trim().min(1).max(100),
   email: z.string().trim().email().max(255),
