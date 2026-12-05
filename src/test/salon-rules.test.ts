@@ -78,4 +78,25 @@ describe("salon rules", () => {
       }).location_id,
     ).toBe(second);
   });
+  it("requires extra available times to name the studio", () => {
+    const window = {
+      employee_id: first,
+      starts_at: "2026-12-10T09:00:00Z",
+      ends_at: "2026-12-10T12:00:00Z",
+    };
+    expect(entitySchemas.extra_availability.safeParse(window).success).toBe(false);
+    expect(
+      entitySchemas.extra_availability.parse({ ...window, location_id: second }).location_id,
+    ).toBe(second);
+  });
+  it("rejects extra availability that ends before it starts", () => {
+    expect(
+      entitySchemas.extra_availability.safeParse({
+        location_id: second,
+        employee_id: first,
+        starts_at: "2026-12-10T12:00:00Z",
+        ends_at: "2026-12-10T09:00:00Z",
+      }).success,
+    ).toBe(false);
+  });
 });

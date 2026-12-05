@@ -8,3 +8,5 @@
 - [ ] First admin assignment — needs owner account identity
 - [ ] Notification emails — needs verified domain and owner address
 - [x] Multi-location admin setup, contact pages, and location-scoped booking
+- [x] Calendar booking, studio availability, and admin extra time slots
+- [ ] Live booking verification — needs published service prices/durations, active staff, and studio schedule

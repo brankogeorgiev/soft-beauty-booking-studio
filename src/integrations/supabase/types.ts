@@ -160,6 +160,46 @@ export type Database = {
         }
         Relationships: []
       }
+      extra_availability: {
+        Row: {
+          employee_id: string
+          ends_at: string
+          id: string
+          location_id: string
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          employee_id: string
+          ends_at: string
+          id?: string
+          location_id: string
+          starts_at: string
+        }
+        Update: {
+          employee_id?: string
+          ends_at?: string
+          id?: string
+          location_id?: string
+          starts_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "extra_availability_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "extra_availability_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gallery: {
         Row: {
           before_url: string | null
@@ -480,6 +520,17 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      location_available_dates: {
+        Args: {
+          _employee?: string
+          _location: string
+          _month: string
+          _service: string
+        }
+        Returns: {
+          date: string
+        }[]
       }
       location_slots: {
         Args: {

@@ -50,6 +50,7 @@ const icons = {
   categories: Folder,
   employees: Users,
   working_hours: Clock,
+  extra_availability: CalendarDays,
   time_off: CalendarDays,
   offers: Tag,
   gallery: Image,
@@ -197,6 +198,7 @@ export function AdminPage() {
               "categories",
               "employees",
               "working_hours",
+              "extra_availability",
               "time_off",
               "offers",
               "gallery",
@@ -263,6 +265,9 @@ export function AdminPage() {
             </Button>
             <Button variant="outline" onClick={() => setTab("working_hours")}>
               {t("Постави распоред", "Set up schedule")}
+            </Button>
+            <Button variant="outline" onClick={() => setTab("extra_availability")}>
+              {t("Додај слободни термини", "Add available times")}
             </Button>
           </div>
         )}
@@ -386,8 +391,11 @@ export function AdminPage() {
                       )}
                       {tab === "working_hours" && (
                         <p>
+                          {data.locations.find((l) => l.id === row["location_id"])?.name} ·{" "}
                           {
-                            ["НЕД", "ПОН", "ВТО", "СРЕ", "ЧЕТ", "ПЕТ", "САБ"][
+                            (lang === "mk"
+                              ? ["НЕД", "ПОН", "ВТО", "СРЕ", "ЧЕТ", "ПЕТ", "САБ"]
+                              : ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"])[
                               Number(row["weekday"])
                             ]
                           }{" "}
@@ -395,8 +403,11 @@ export function AdminPage() {
                           {String(row["end_time"]).slice(0, 5)}
                         </p>
                       )}
-                      {tab === "time_off" && (
+                      {(tab === "time_off" || tab === "extra_availability") && (
                         <p>
+                          {tab === "extra_availability" && (
+                            <>{data.locations.find((l) => l.id === row["location_id"])?.name} · </>
+                          )}
                           {appointmentTime(String(row["starts_at"]), lang)} —{" "}
                           {appointmentTime(String(row["ends_at"]), lang)}
                         </p>

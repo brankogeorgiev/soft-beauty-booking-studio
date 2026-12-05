@@ -105,6 +105,19 @@ export const bookAppointment = createServerFn({ method: "POST" })
       throw new Error("This time is no longer available. Please choose another appointment.");
     return r.data;
   });
+export const getAvailableDates = createServerFn({ method: "POST" })
+  .inputValidator(slotSchema)
+  .handler(async ({ data }) => {
+    const { publicClient } = await import("./salon.server");
+    const result = await publicClient().rpc("location_available_dates", {
+      _location: data.location,
+      _service: data.service,
+      _month: data.date,
+      ...(data.employee ? { _employee: data.employee } : {}),
+    });
+    if (result.error) throw new Error("Calendar availability could not load");
+    return result.data.map((row) => row.date);
+  });
 export const getMyBookings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -164,6 +177,7 @@ export const getAdminData = createServerFn({ method: "POST" })
       salon_settings,
       appointments,
       locations,
+      extra_availability,
     ] = await Promise.all([
       db.from("services").select("*"),
       db.from("categories").select("*"),
@@ -175,6 +189,7 @@ export const getAdminData = createServerFn({ method: "POST" })
       db.from("salon_settings").select("*"),
       db.from("appointments").select("*").order("starts_at", { ascending: false }).limit(500),
       db.from("locations").select("*"),
+      db.from("extra_availability").select("*").order("starts_at"),
     ]);
     return {
       services: services.data ?? [],
@@ -187,6 +202,7 @@ export const getAdminData = createServerFn({ method: "POST" })
       salon_settings: salon_settings.data ?? [],
       appointments: appointments.data ?? [],
       locations: locations.data ?? [],
+      extra_availability: extra_availability.data ?? [],
     };
   });
 export const saveAdminItem = createServerFn({ method: "POST" })
@@ -202,12 +218,10 @@ export const saveAdminItem = createServerFn({ method: "POST" })
     let result;
     switch (data.entity) {
       case "locations":
-        result = await db
-          .from("locations")
-          .upsert({
-            ...entitySchemas.locations.parse(data.payload),
-            ...(data.id ? { id: data.id } : {}),
-          });
+        result = await db.from("locations").upsert({
+          ...entitySchemas.locations.parse(data.payload),
+          ...(data.id ? { id: data.id } : {}),
+        });
         break;
       case "services":
         result = await db.from("services").upsert({
@@ -236,6 +250,12 @@ export const saveAdminItem = createServerFn({ method: "POST" })
       case "time_off":
         result = await db.from("time_off").upsert({
           ...entitySchemas.time_off.parse(data.payload),
+          ...(data.id ? { id: data.id } : {}),
+        });
+        break;
+      case "extra_availability":
+        result = await db.from("extra_availability").upsert({
+          ...entitySchemas.extra_availability.parse(data.payload),
           ...(data.id ? { id: data.id } : {}),
         });
         break;

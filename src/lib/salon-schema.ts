@@ -64,6 +64,14 @@ export const entitySchemas = {
       end_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/),
     })
     .refine((s) => s.end_time > s.start_time),
+  extra_availability: z
+    .object({
+      location_id: z.string().guid(),
+      employee_id: z.string().guid(),
+      starts_at: z.string().datetime({ offset: true }),
+      ends_at: z.string().datetime({ offset: true }),
+    })
+    .refine((s) => s.ends_at > s.starts_at),
   time_off: z
     .object({
       employee_id: z.string().guid(),
@@ -111,6 +119,7 @@ export const entityNames = [
   "categories",
   "employees",
   "working_hours",
+  "extra_availability",
   "time_off",
   "offers",
   "gallery",

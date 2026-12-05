@@ -31,6 +31,7 @@ export const entityLabels: Record<Entity, [string, string]> = {
   categories: ["Категории", "Categories"],
   employees: ["Тим", "Team"],
   working_hours: ["Работно време", "Working hours"],
+  extra_availability: ["Дополнителни слободни термини", "Extra availability"],
   time_off: ["Паузи и отсуства", "Breaks & time off"],
   offers: ["Понуди", "Offers"],
   gallery: ["Галерија", "Gallery"],
@@ -78,6 +79,12 @@ export const fields: Record<Entity, Field[]> = {
     f("end_time", "До", "Until", "time"),
   ],
   time_off: [
+    f("employee_id", "Вработен", "Employee", "employee"),
+    f("starts_at", "Почеток (Скопје)", "Start (Skopje)", "datetime"),
+    f("ends_at", "Крај (Скопје)", "End (Skopje)", "datetime"),
+  ],
+  extra_availability: [
+    f("location_id", "Локација", "Location", "location"),
     f("employee_id", "Вработен", "Employee", "employee"),
     f("starts_at", "Почеток (Скопје)", "Start (Skopje)", "datetime"),
     f("ends_at", "Крај (Скопје)", "End (Skopje)", "datetime"),

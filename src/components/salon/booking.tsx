@@ -1,20 +1,21 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, ArrowRight, ArrowLeft, Check, Instagram } from "lucide-react";
+import { ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { salonQuery, appointmentTime, timeLabel } from "@/lib/salon";
 import { bookAppointment, getSlots } from "@/lib/salon.functions";
 import { contactSchema } from "@/lib/salon-schema";
 import { useSalonLanguage } from "./context";
 import { PageHeading } from "./public-pages";
+import { AvailabilityCalendar } from "./availability-calendar";
 type Slot = { employee_id: string; starts_at: string; ends_at: string };
 export function BookingPage() {
   const { data } = useSuspenseQuery(salonQuery);
   const { t, lang } = useSalonLanguage();
   const [step, setStep] = useState(1);
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState(data.locations.length === 1 ? data.locations[0]?.id ?? "" : "");
   const [service, setService] = useState("");
   const [employee, setEmployee] = useState("");
   const [date, setDate] = useState("");
@@ -22,6 +23,7 @@ export function BookingPage() {
   const [slot, setSlot] = useState<Slot | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const availabilityRequest = useRef(0);
   const [contact, setContact] = useState({ customer_name: "", email: "", phone: "", notes: "" });
   const [receipt, setReceipt] = useState<{
     reference: string;
@@ -33,7 +35,7 @@ export function BookingPage() {
   const book = useServerFn(bookAppointment);
   const services = data.services.filter(
     (s) =>
-      s.duration && s.price !== null && data.employees.some((e) => e.service_ids.includes(s.id)),
+      s.duration && s.price !== null,
   );
   const chosen = data.services.find((s) => s.id === service);
   const today = new Intl.DateTimeFormat("en-CA", {
@@ -44,18 +46,19 @@ export function BookingPage() {
   }).format(new Date());
   const status = t("Се чека потврда", "Awaiting confirmation");
   async function loadSlots(d: string, e: string) {
+    const request = ++availabilityRequest.current;
     setDate(d);
     setEmployee(e);
     setSlot(null);
     setSlots([]);
     setError("");
-    if (!d || !service || !location) return;
+    if (!d || !service || !location) { setBusy(false); return; }
     setBusy(true);
     try {
-      setSlots(
-        await getAvailability({ data: { location, service, date: d, employee: e || null } }),
-      );
+      const available = await getAvailability({ data: { location, service, date: d, employee: e || null } });
+      if (request === availabilityRequest.current) setSlots(available);
     } catch {
+      if (request !== availabilityRequest.current) return;
       setError(
         t(
           "Не можеме да ги вчитаме термините. Обиди се повторно.",
@@ -63,7 +66,7 @@ export function BookingPage() {
         ),
       );
     } finally {
-      setBusy(false);
+      if (request === availabilityRequest.current) setBusy(false);
     }
   }
   async function submit() {
@@ -98,7 +101,7 @@ export function BookingPage() {
           ? e.message
           : t("Терминот не е достапен. Избери друг.", "This slot is unavailable. Choose another."),
       );
-      setStep(2);
+      setStep(1);
       setSlot(null);
       await loadSlots(date, employee);
     } finally {
@@ -152,29 +155,20 @@ export function BookingPage() {
           "Choose your care, choose your time. Leave the rest to us.",
         )}
       />
-      {services.length === 0 || data.locations.length === 0 ? (
-        <div className="empty-state">
-          <CalendarDays />
-          <h3>{t("Закажи директно со нас", "Book directly with us")}</h3>
+      {(services.length === 0 || data.locations.length === 0) && (
+        <div className="mb-6 border-b border-border pb-6">
           <p>
             {t(
-              "Онлајн термините ќе бидат достапни кога ќе се објави распоредот. Во меѓувреме, пишете ни на Instagram.",
-              "Online appointments will be available once the schedule is published. Meanwhile, message us on Instagram.",
+              "Во моментов нема објавени локации или услуги за онлајн резервација.",
+              "There are currently no published studios or services for online booking.",
             )}
           </p>
-          <Button asChild>
-            <a href={data.settings.instagram} target="_blank" rel="noreferrer">
-              <Instagram />
-              {t("Пиши ни на Instagram", "Message us on Instagram")}
-            </a>
-          </Button>
         </div>
-      ) : (
+      )}
         <>
           <div className="booking-steps">
             {[
-              t("Услуга", "Service"),
-              t("Датум и време", "Date & time"),
+              t("Услуга и термин", "Service & time"),
               t("Твои детали", "Your details"),
             ].map((s, i) => (
               <span key={i} className={step === i + 1 ? "step-current" : ""}>
@@ -194,6 +188,8 @@ export function BookingPage() {
                       className="form-input"
                       value={location}
                       onChange={(e) => {
+                        ++availabilityRequest.current;
+                        setBusy(false);
                         setLocation(e.target.value);
                         setEmployee("");
                         setDate("");
@@ -215,7 +211,10 @@ export function BookingPage() {
                       className="form-input"
                       value={service}
                       onChange={(e) => {
+                        ++availabilityRequest.current;
+                        setBusy(false);
                         setService(e.target.value);
+                         setEmployee("");
                         setSlot(null);
                         setSlots([]);
                         setDate("");
@@ -232,10 +231,10 @@ export function BookingPage() {
                   </label>
                 </>
               )}
-              {step === 2 && (
+              {step === 1 && (
                 <>
                   <h3>{t("Твое време за нега", "Your time for care")}</h3>
-                  <div className="form-grid">
+                   <div className="grid min-w-0 gap-6">
                     <label className="field-label">
                       {t("Специјалист", "Specialist")}
                       <select
@@ -247,10 +246,7 @@ export function BookingPage() {
                         {data.employees
                           .filter(
                             (e) =>
-                              e.service_ids.includes(service) &&
-                              data.hours.some(
-                                (h) => h.employee_id === e.id && h.location_id === location,
-                              ),
+                              e.service_ids.includes(service),
                           )
                           .map((e) => (
                             <option key={e.id} value={e.id}>
@@ -259,16 +255,7 @@ export function BookingPage() {
                           ))}
                       </select>
                     </label>
-                    <label className="field-label">
-                      {t("Датум", "Date")}
-                      <input
-                        type="date"
-                        className="form-input"
-                        min={today}
-                        value={date}
-                        onChange={(e) => loadSlots(e.target.value, employee)}
-                      />
-                    </label>
+                     <AvailabilityCalendar location={location} service={service} employee={employee} date={date} today={today} onSelect={(d) => loadSlots(d, employee)} />
                   </div>
                   {busy ? (
                     <p className="spinner-note">
@@ -309,7 +296,7 @@ export function BookingPage() {
                   )}
                 </>
               )}
-              {step === 3 && (
+              {step === 2 && (
                 <>
                   <h3>{t("Уште неколку детали", "Just a few details")}</h3>
                   <div className="form-grid">
@@ -375,9 +362,9 @@ export function BookingPage() {
                   <ArrowLeft />
                   {t("Назад", "Back")}
                 </Button>
-                {step < 3 ? (
+                {step < 2 ? (
                   <Button
-                    disabled={step === 1 ? !service || !location : !slot || busy}
+                    disabled={!service || !location || !slot || busy}
                     onClick={() => setStep(step + 1)}
                   >
                     {t("Продолжи", "Continue")}
@@ -398,7 +385,7 @@ export function BookingPage() {
               <h3>{t("Мал момент за тебе.", "A little moment for you.")}</h3>
               <div className="summary-line">
                 <span>{t("Локација", "Location")}</span>
-                <strong>{data.locations.find((l) => l.id === location)?.name || "—"}</strong>
+                <strong>{(() => { const studio = data.locations.find((l) => l.id === location); return studio ? (lang === "mk" ? studio.name : studio.name_en || studio.name) : "—"; })()}</strong>
               </div>
               <div className="summary-line">
                 <span>{t("Услуга", "Service")}</span>
@@ -433,7 +420,6 @@ export function BookingPage() {
             </aside>
           </div>
         </>
-      )}
     </section>
   );
 }
